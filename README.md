@@ -76,6 +76,10 @@ from `tools/go.mod`.
 Remote skills are gitignored by design (dotagents manages them), so a fresh
 clone installs them via `make setup` or `make skills`.
 
+On **Windows**, clone with symlink support (`git clone -c core.symlinks=true`,
+or enable Developer Mode). `.claude/skills` is a symlink into `.agents/skills`;
+without it Git writes a plain text stub and Claude Code finds no skills.
+
 ## Commands
 
 | Command | Description |
@@ -97,7 +101,7 @@ clone installs them via `make setup` or `make skills`.
 | `make tidy-check` | Fail if modules are untidy |
 | `make check` | Full gate: fmt, tidy, lint, race tests, build |
 | `make commit-check` | Validate the last commit message |
-| `make clean` | Remove build and coverage artifacts |
+| `make clean` | Remove `bin/`, coverage files, and the test cache |
 
 ## Layout
 
@@ -167,12 +171,23 @@ Hooks are enabled by `make setup`, which sets `core.hooksPath` to `.githooks`.
 
 Click **Use this template** on GitHub, or clone this repository, then:
 
-1. Update the module path in `go.mod` and `tools/go.mod`, and the import in
-   `internal/greeting/greeting_test.go` plus `cmd/scaffold/main.go`.
-2. Rename `cmd/scaffold` and the `BINARY` variable in the `Makefile`.
-3. Replace `internal/greeting` with your first real package.
-4. Update the copyright holder in `LICENSE`.
-5. Run `make setup`, then `make check`.
+1. **Module path** — replace `github.com/etnperlong/go-scaffold` in `go.mod`,
+   `tools/go.mod`, and the two imports (`cmd/scaffold/main.go`,
+   `internal/greeting/greeting_test.go`):
+   ```bash
+   grep -rl 'etnperlong/go-scaffold' --exclude-dir=.git . \
+     | xargs sed -i 's|github.com/etnperlong/go-scaffold|your.host/you/yourapp|g'
+   ```
+2. **Binary name** — rename the `cmd/scaffold` directory, then update `BINARY`
+   in the `Makefile` and `appName` in `main.go`. `appName` is the only place the
+   program name is hardcoded, so error and usage output follow automatically.
+3. **First package** — replace `internal/greeting` with your own.
+4. **License** — update the copyright holder and year in `LICENSE`.
+5. **Verify** — run `make setup`, then `make check`.
+
+`.agents/skills/tech-selection/` cites this sample layout in its examples.
+The guidance stays valid after renaming, but you may want to refresh the paths
+once your own structure settles.
 
 ## License
 
