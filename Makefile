@@ -29,9 +29,11 @@ setup: skills
 ## skills: install AI agent skills declared in agents.toml
 .PHONY: skills
 skills:
-	@command -v npx >/dev/null 2>&1 \
-		&& npx --yes @sentry/dotagents@latest install \
-		|| echo "npx not found; skipping agent skills (see agents.toml)"
+	@if command -v npx >/dev/null 2>&1; then \
+		npx --yes @sentry/dotagents@latest install; \
+	else \
+		echo "npx not found; skipping agent skills (see agents.toml)"; \
+	fi
 
 ## run: run the application
 .PHONY: run
@@ -88,21 +90,29 @@ vuln:
 .PHONY: tidy
 tidy:
 	$(GO) mod tidy
-	$(GO) mod tidy $(TOOLS)
+	cd tools && $(GO) mod tidy
 
-## tidy-check: fail if go.mod or go.sum is not tidy
+## tidy-check: fail if either module is not tidy
 .PHONY: tidy-check
 tidy-check:
-	@cp go.mod go.mod.bak && cp go.sum go.sum.bak 2>/dev/null || true
-	@$(GO) mod tidy
-	@if ! cmp -s go.mod go.mod.bak || { [ -f go.sum.bak ] && ! cmp -s go.sum go.sum.bak; }; then \
-		mv go.mod.bak go.mod; \
-		[ -f go.sum.bak ] && mv go.sum.bak go.sum; \
-		echo "go.mod/go.sum are not tidy; run 'make tidy'"; \
-		exit 1; \
-	fi
-	@rm -f go.mod.bak go.sum.bak
-	@echo "modules are tidy"
+	@set -e; \
+	for dir in . tools; do \
+		cd "$(CURDIR)/$$dir"; \
+		cp go.mod go.mod.bak; \
+		[ -f go.sum ] && cp go.sum go.sum.bak || true; \
+		trap 'mv -f go.mod.bak go.mod 2>/dev/null || true; \
+		      mv -f go.sum.bak go.sum 2>/dev/null || true' EXIT INT TERM; \
+		$(GO) mod tidy; \
+		if ! cmp -s go.mod go.mod.bak || \
+		   { [ -f go.sum.bak ] && ! cmp -s go.sum go.sum.bak; }; then \
+			echo "$$dir/go.mod or go.sum is not tidy; run 'make tidy'"; \
+			exit 1; \
+		fi; \
+		trap - EXIT INT TERM; \
+		mv -f go.mod.bak go.mod; \
+		[ -f go.sum.bak ] && mv -f go.sum.bak go.sum || true; \
+	done; \
+	echo "modules are tidy"
 
 ## check: full verification gate used by CI
 .PHONY: check
@@ -118,4 +128,4 @@ commit-check:
 .PHONY: clean
 clean:
 	rm -rf $(BIN_DIR) $(COVER_FILE)
-	$(GO) clean -cache -testcache
+	$(GO) clean -testcache
