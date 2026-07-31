@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+
+      - name: Download dependencies
+        run: |
+          go mod download
+          go mod download -modfile=tools/go.mod
+
+      - name: Check formatting
+        run: make fmt-check
+
+      - name: Check module tidiness
+        run: make tidy-check
+
+      - name: Lint
+        run: make lint
+
+      - name: Test with race detector
+        run: make test-race
+
+      - name: Build
+        run: make build
+
+  commit-lint:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    # Commit message convention only applies to PR commits.
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          while read -r sha; do
+            [ -z "$sha" ] && continue
+            msg_file="$(mktemp)"
+            git log -1 --pretty=%B "$sha" > "$msg_file"
+            if ! .githooks/commit-msg "$msg_file"; then
+              echo "::error::invalid commit message in $sha"
+              status=1
+            fi
+            rm -f "$msg_file"
+          done <<< "$(git rev-list "$BASE_SHA".."$HEAD_SHA")"
+          exit $status
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+
+      - name: Scan for known vulnerabilities
+        run: make vuln
