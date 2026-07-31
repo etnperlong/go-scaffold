@@ -1,3 +1,3 @@
 module github.com/etnperlong/go-scaffold
 
-go 1.26.5
+go 1.26
