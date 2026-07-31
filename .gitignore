@@ -6,7 +6,19 @@ dist/
 coverage.out
 coverage.html
 *.test
-*.out
+
+# Secrets and credentials — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+id_rsa
+id_ed25519
+
+# Editor and tooling backups
+*.bak
 
 # Go workspace files (machine-specific)
 go.work

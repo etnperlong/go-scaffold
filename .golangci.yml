@@ -5,8 +5,6 @@ version: "2"
 run:
   # Include _test.go files in analysis.
   tests: true
-  # Fail instead of silently skipping when the config has unknown keys.
-  build-tags: []
 
 linters:
   # Start from the curated default set instead of enabling everything.
