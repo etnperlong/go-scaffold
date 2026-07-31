@@ -18,13 +18,20 @@ GOVULNCHECK  := $(GO) tool $(TOOLS) govulncheck
 help:
 	@awk 'BEGIN { FS = ": " } /^## / { sub(/^## /, ""); split($$0, p, ": "); printf "  \033[36m%-16s\033[0m %s\n", p[1], p[2] }' $(MAKEFILE_LIST)
 
-## setup: install tool dependencies and enable repo Git hooks
+## setup: install tool dependencies, agent skills, and enable Git hooks
 .PHONY: setup
-setup:
+setup: skills
 	$(GO) mod download
 	$(GO) mod download $(TOOLS)
 	git config core.hooksPath .githooks
 	@echo "Git hooks enabled from .githooks"
+
+## skills: install AI agent skills declared in agents.toml
+.PHONY: skills
+skills:
+	@command -v npx >/dev/null 2>&1 \
+		&& npx --yes @sentry/dotagents@latest install \
+		|| echo "npx not found; skipping agent skills (see agents.toml)"
 
 ## run: run the application
 .PHONY: run

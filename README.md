@@ -48,7 +48,7 @@ rejected by default:
 ## Quick Start
 
 ```bash
-make setup    # download deps, enable Git hooks
+make setup    # deps, AI skills, Git hooks
 make run
 ```
 
@@ -67,16 +67,22 @@ The agent follows the skill's recommendations and the conventions in
 - Go 1.26 or newer
 - Make
 - Git
+- Node.js (optional) — only for `npx dotagents`, which installs the remote
+  agent skills. Everything else works without it.
 
-No global tool installation is needed. `make setup` fetches pinned tools from
-`tools/go.mod`.
+No global Go tool installation is needed: `make setup` fetches pinned tools
+from `tools/go.mod`.
+
+Remote skills are gitignored by design (dotagents manages them), so a fresh
+clone installs them via `make setup` or `make skills`.
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
 | `make help` | List all targets |
-| `make setup` | Download dependencies and enable Git hooks |
+| `make setup` | Install deps and skills, enable Git hooks |
+| `make skills` | Install AI agent skills from `agents.toml` |
 | `make run` | Run the application |
 | `make build` | Compile into `bin/` with `-trimpath` |
 | `make fmt` | Format and fix imports |
@@ -157,12 +163,16 @@ trailing period, header at most 100 characters. Dependabot's `deps:` /
 
 Hooks are enabled by `make setup`, which sets `core.hooksPath` to `.githooks`.
 
-## Using this scaffold
+## Using this template
 
-1. Update the module path in `go.mod` and `tools/go.mod`.
+Click **Use this template** on GitHub, or clone this repository, then:
+
+1. Update the module path in `go.mod` and `tools/go.mod`, and the import in
+   `internal/greeting/greeting_test.go` plus `cmd/scaffold/main.go`.
 2. Rename `cmd/scaffold` and the `BINARY` variable in the `Makefile`.
 3. Replace `internal/greeting` with your first real package.
-4. Run `make setup` then `make check`.
+4. Update the copyright holder in `LICENSE`.
+5. Run `make setup`, then `make check`.
 
 ## License
 
