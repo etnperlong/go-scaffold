@@ -21,8 +21,11 @@ if [ -z "$HEADER" ]; then
 fi
 
 # Git-generated and bot headers bypass the emoji convention.
+# Dependabot uses `include: "scope"`, so it also emits `deps(gomod):` and
+# `deps-dev(github-actions):` — both scoped forms must be exempt.
 case "$HEADER" in
-Merge* | Revert* | "fixup!"* | "squash!"* | "amend!"* | deps:* | deps-dev:* | "deps("*)
+Merge* | Revert* | "fixup!"* | "squash!"* | "amend!"* \
+	| deps:* | deps-dev:* | "deps("* | "deps-dev("*)
 	exit 0
 	;;
 esac
